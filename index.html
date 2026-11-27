@@ -28,7 +28,7 @@ aside{background:var(--p1);overflow:auto;padding:12px}#L{border-right:1px solid 
 .ctr{display:flex;flex-direction:column;min-width:0;min-height:0}
 #ws{flex:1;min-height:0;display:flex;gap:48px;padding:36px 44px;overflow:auto;align-items:center;background:#0a0b0c}
 .ab{flex:none}.ab:first-child{margin-left:auto}.ab:last-child{margin-right:auto}
-.lb{color:var(--mu);margin-bottom:6px;font-weight:500}.ab.on .lb{color:var(--ac)}
+.lb{color:var(--mu);margin-bottom:26px;font-weight:500}.ab.on .lb{color:var(--ac)}
 .bx{position:relative;outline:1px solid #ffffff22;box-shadow:0 8px 40px #0009;cursor:default}.ab.on .bx{outline:3px solid var(--ac)}
 .bx canvas{display:block;width:100%;height:100%}
 .sel{position:absolute;border:1.5px solid #4da3ff;pointer-events:none}
@@ -47,6 +47,10 @@ aside{background:var(--p1);overflow:auto;padding:12px}#L{border-right:1px solid 
 .r2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
 .ly{display:flex;align-items:center;gap:6px;justify-content:space-between;padding:5px 8px;border:1px solid var(--bd);border-radius:6px;margin-bottom:4px;cursor:pointer;background:var(--p2)}
 .ly.on{border-color:#4da3ff}.ly.hd span{opacity:.4}.ly button{padding:2px 6px;font-size:11px}
+.gl{position:absolute;background:#ff3d81;pointer-events:none;z-index:5}.gl.v{top:0;bottom:0;width:1px}.gl.h{left:0;right:0;height:1px}
+.bx canvas.rl{width:auto;height:auto;position:absolute;pointer-events:none}.rl.rx{left:0;top:-18px}.rl.ry{top:0;left:-18px}
+#ind{position:fixed;z-index:70;background:#000d;border:1px solid #ff3d81;border-radius:6px;padding:6px 8px;font-size:11px;line-height:1.5;pointer-events:none;white-space:nowrap}
+#sn.on{border-color:var(--ac);color:var(--ac)}
 #toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--tx);color:#111;padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}#toast.show{opacity:1}
 </style>
 </head>
@@ -80,11 +84,12 @@ aside{background:var(--p1);overflow:auto;padding:12px}#L{border-right:1px solid 
       <button id="aa">+ Tambah Artboard</button><button id="ad">Duplikat Artboard</button><button id="ax" class="dg">Hapus Artboard</button>
       <button id="al" aria-label="Geser ke kiri">◀</button><button id="ar" aria-label="Geser ke kanan">▶</button>
       <span class="vr"></span><button id="at">+ Tambah Teks</button><button id="ap">+ Tambah Foto</button><input type="file" id="fa" accept="image/*" multiple hidden><div class="sp"></div>
-      <button id="zm" aria-label="Perkecil">−</button><input type="range" id="zr" min="25" max="150" aria-label="Zoom workspace"><button id="zp" aria-label="Perbesar">+</button><span id="zl" class="mu" style="width:38px"></span><button id="zf">Fit</button>
+      <button id="sn" title="Tahan Alt saat drag untuk menonaktifkan snap sementara">Snap: ON</button><span class="vr"></span><button id="zm" aria-label="Perkecil">−</button><input type="range" id="zr" min="25" max="150" aria-label="Zoom workspace"><button id="zp" aria-label="Perbesar">+</button><span id="zl" class="mu" style="width:38px"></span><button id="zf">Fit</button>
     </div>
   </section>
   <aside id="R"><div id="insp"></div></aside>
 </main>
+<div id="ind" hidden></div>
 <div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -97,7 +102,7 @@ const t3=1/3,GR={g1:[[0,0,1,1]],g2c:[[0,0,.5,1],[.5,0,.5,1]],g2r:[[0,0,1,.5],[0,
  c3:[[0,0,.4,.6],[.4,0,.6,.6],[0,.6,.6,.4],[.6,.6,.4,.4]]};
 const GN={g1:'1 penuh',g2c:'2 kolom',g2r:'2 baris',g3:'3 slot',g21:'2 atas + 1',g12:'1 kiri + 2',g4:'4 kotak',g6:'6 kotak',c1:'Kolase A',c2:'Kolase B',c3:'Kolase C'};
 let uid=0;const nid=()=>'e'+Date.now().toString(36)+(uid++);
-let CROP=null;let S={name:'Proyek tanpa judul',ratio:'4:5',cr:[2,3],z:.4,active:0,sel:null,slides:[]},PH=[];
+let CROP=null,GU={v:[],h:[]};let S={name:'Proyek tanpa judul',ratio:'4:5',cr:[2,3],z:.4,active:0,sel:null,slides:[]},PH=[];
 const cur=()=>S.slides[S.active],selEl=()=>cur()?.els.find(e=>e.id===S.sel);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
@@ -124,7 +129,7 @@ function buildWS(){const ws=$('#ws'),[W,H]=dims(),n=S.slides.length;ws.innerHTML
   S.slides.forEach((s,i)=>{const a=document.createElement('div');a.className='ab'+(i===S.active?' on':'');a.dataset.i=i;
     a.innerHTML=`<div class="lb">Artboard ${String(i+1).padStart(2,'0')}/${String(n).padStart(2,'0')}</div><div class="bx" style="width:${W*S.z}px;height:${H*S.z}px"><canvas></canvas></div>`;ws.append(a);drawAB(i)});
   placeSel();$('#dm').textContent=W+'×'+H+' px';$('#zr').value=Math.round(S.z*100);$('#zl').textContent=Math.round(S.z*100)+'%'}
-function placeSel(){$$('.sel').forEach(x=>x.remove());const e=CROP?{x:CROP.f[0],y:CROP.f[1],w:CROP.f[2],h:CROP.f[3]}:selEl(),bx=$('#ws').children[S.active]?.querySelector('.bx');if(!e||!bx)return;const d=document.createElement('div'),z=S.z;d.className='sel';
+function placeSel(){$$('.sel').forEach(x=>x.remove());drawRuler();const e=CROP?{x:CROP.f[0],y:CROP.f[1],w:CROP.f[2],h:CROP.f[3]}:selEl(),bx=$('#ws').children[S.active]?.querySelector('.bx');if(!e||!bx)return;const d=document.createElement('div'),z=S.z;d.className='sel';
   Object.assign(d.style,{left:e.x*z+'px',top:e.y*z+'px',width:e.w*z+'px',height:e.h*z+'px'});['nw','n','ne','e','se','s','sw','w'].forEach(k=>{const h=document.createElement('i');h.dataset.d=k;h.className='h '+k;d.append(h)});bx.append(d)}
 let sv;function save(){clearTimeout(sv);sv=setTimeout(()=>{try{localStorage.setItem('stackroom2',JSON.stringify(S))}catch(e){toast('Auto-save gagal: penyimpanan lokal penuh atau diblokir')}},250)}
 function refresh(){drawAB(S.active);placeSel();renderLayers();save()}
@@ -144,11 +149,11 @@ $('#ws').addEventListener('pointerdown',e=>{const ab=e.target.closest('.ab');if(
   if(i!==S.active)setActive(i);const el=hit(S.slides[i],pt(e,i));S.sel=el?el.id:null;selChange();if(el){e.preventDefault();drag(e,'m')}});
 function drag(ev,d){const el=selEl();if(!el)return;const o={...el},x0=ev.clientX,y0=ev.clientY,k=$('#ws').children[S.active].querySelector('canvas').getBoundingClientRect().width/dims()[0];
   const mv=e=>{const dx=(e.clientX-x0)/k,dy=(e.clientY-y0)/k;
-    if(d==='m'){el.x=o.x+dx;el.y=o.y+dy}else{
+    if(d==='m'){const q=snapPos(el,o.x+dx,o.y+dy,k,e.altKey);el.x=q[0];el.y=q[1]}else{
       if(d.includes('e'))el.w=Math.max(40,o.w+dx);if(d.includes('s'))el.h=Math.max(40,o.h+dy);
       if(d.includes('w')){const w=Math.max(40,o.w-dx);el.x=o.x+o.w-w;el.w=w}if(d.includes('n')){const h=Math.max(40,o.h-dy);el.y=o.y+o.h-h;el.h=h}}
-    drawAB(S.active);placeSel()};
-  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);refresh()};addEventListener('pointermove',mv);addEventListener('pointerup',up)}
+    drawAB(S.active);placeSel();showInd(e,el)};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);hideGuides();refresh()};addEventListener('pointermove',mv);addEventListener('pointerup',up)}
 $('#ws').addEventListener('dragover',e=>e.preventDefault());
 $('#ws').addEventListener('drop',e=>{e.preventDefault();const pid=e.dataTransfer.getData('text/pid'),ab=e.target.closest('.ab');
   if(!ab)return;const i=+ab.dataset.i;if(i!==S.active)setActive(i);if(!pid){addFiles(e.dataTransfer.files,true);return}
@@ -177,6 +182,33 @@ $('#R').addEventListener('click',e=>{const b=e.target.closest('[data-a]'),r=e.ta
 function delEl(){const s=cur();s.els=s.els.filter(e=>e.id!==S.sel);S.sel=null;selChange();refresh()}
 $('#at').onclick=()=>{const[W,H]=dims(),s=cur(),c=lum(s.bg)>.5?'#111111':'#ffffff',e={id:nid(),t:'t',x:W*.1,y:H*.08,w:W*.8,h:H*.12,text:'Teks baru',font:'Inter',size:Math.round(Math.min(W,H)*.06),lh:1.2,align:'left',color:c};s.els.push(e);S.sel=e.id;selChange();refresh()};
 function lum(h){const v=parseInt(h.slice(1),16);return(.299*(v>>16&255)+.587*(v>>8&255)+.114*(v&255))/255}
+/* ---------- snap, guide, ruler, indikator (hanya DOM editor, tidak masuk export) ---------- */
+function snapUI(){const on=S.snap!==false,b=$('#sn');b.textContent='Snap: '+(on?'ON':'OFF');b.classList.toggle('on',on)}
+$('#sn').onclick=()=>{S.snap=S.snap===false;snapUI();save()};
+function snapPos(el,nx,ny,k,alt){GU={v:[],h:[]};if(S.snap===false||alt){showGuides();return[nx,ny]}
+  const[W,H]=dims(),s=cur(),G=s.gap,thr=8/k,oth=s.els.filter(e=>e!==el&&!e.hid),
+  run=(pos,size,tg)=>{let b=null;for(const t of tg)for(const q of[0,size/2,size]){const d=t-(pos+q);if(Math.abs(d)<thr&&(b===null||Math.abs(d)<Math.abs(b)))b=d}return b===null?pos:pos+b},
+  gl=(pos,size,tg)=>[...new Set(tg.filter(t=>[0,size/2,size].some(q=>Math.abs(t-(pos+q))<.5)).map(t=>+t.toFixed(1)))],
+  tx=[0,W/2,W,G,W-G,...oth.flatMap(e=>[e.x,e.x+e.w/2,e.x+e.w])],ty=[0,H/2,H,G,H-G,...oth.flatMap(e=>[e.y,e.y+e.h/2,e.y+e.h])];
+  nx=run(nx,el.w,tx);ny=run(ny,el.h,ty);GU={v:gl(nx,el.w,tx),h:gl(ny,el.h,ty)};showGuides();return[nx,ny]}
+function showGuides(){$$('.gl').forEach(x=>x.remove());const bx=$('#ws').children[S.active]?.querySelector('.bx');if(!bx)return;
+  const mk=(c,st)=>{const d=document.createElement('div');d.className='gl '+c;Object.assign(d.style,st);bx.append(d)};
+  GU.v.forEach(x=>mk('v',{left:x*S.z+'px'}));GU.h.forEach(y=>mk('h',{top:y*S.z+'px'}))}
+function hideGuides(){GU={v:[],h:[]};showGuides();$('#ind').hidden=true}
+function showInd(e,el){const[W,H]=dims(),m=v=>(v/300*25.4).toFixed(1),f=v=>Math.round(v)+' px ('+m(v)+' mm)',d=$('#ind');
+  d.innerHTML=`X ${f(el.x)} &nbsp;·&nbsp; Y ${f(el.y)}<br>W ${f(el.w)} &nbsp;·&nbsp; H ${f(el.h)}<br>Kiri ${f(el.x)} &nbsp;·&nbsp; Kanan ${f(W-el.x-el.w)}<br>Atas ${f(el.y)} &nbsp;·&nbsp; Bawah ${f(H-el.y-el.h)}`;
+  d.hidden=false;d.style.left=Math.max(8,Math.min(e.clientX+18,innerWidth-d.offsetWidth-8))+'px';d.style.top=Math.max(8,Math.min(e.clientY+18,innerHeight-d.offsetHeight-8))+'px'}
+function drawRuler(){$$('.rl').forEach(x=>x.remove());const bx=$('#ws').children[S.active]?.querySelector('.bx');if(!bx)return;const[W,H]=dims(),z=S.z,e=CROP?{x:CROP.f[0],y:CROP.f[1],w:CROP.f[2],h:CROP.f[3]}:selEl(),
+  st=[5,10,20,25,50,100,200,250,500,1000].find(v=>v*z>=48)||1000;
+  [['x',W],['y',H]].forEach(([ax,len])=>{const hz=ax==='x',c=document.createElement('canvas'),n=Math.round(len*z);c.className='rl '+(hz?'rx':'ry');c.width=hz?n:16;c.height=hz?16:n;const g=c.getContext('2d');
+    g.fillStyle='#1c1d21';g.fillRect(0,0,c.width,c.height);
+    if(e){const a=(hz?e.x:e.y)*z,b=a+(hz?e.w:e.h)*z;g.fillStyle='#4da3ff55';if(hz)g.fillRect(a,0,b-a,16);else g.fillRect(0,a,16,b-a);g.fillStyle='#4da3ff';
+      if(hz){g.fillRect(a,0,1,16);g.fillRect(b,0,1,16)}else{g.fillRect(0,a,16,1);g.fillRect(0,b,16,1)}}
+    g.fillStyle='#8a8d94';g.font='9px Inter,sans-serif';
+    for(let i=0;i*st/5<=len;i++){const v=i*st/5,p=v*z,mj=i%5===0,L=mj?12:5;
+      if(hz)g.fillRect(p,16-L,1,L);else g.fillRect(16-L,p,L,1);
+      if(mj){if(hz)g.fillText(Math.round(v),p+3,9);else{g.save();g.translate(8,p+3);g.rotate(Math.PI/2);g.fillText(Math.round(v),0,0);g.restore()}}}
+    bx.append(c)})}
 /* ---------- foto sebagai layer bebas ---------- */
 function addLayer(pid){const p=PH.find(q=>q.id===pid);if(!p)return;const[W,H]=dims(),ar=p.im.width/p.im.height;let w=W*.6,h=w/ar;if(h>H*.7){h=H*.7;w=h*ar}const o=cur().els.length%6*28,e={id:nid(),t:'p',free:1,x:(W-w)/2+o,y:(H-h)/2+o,w,h,img:pid,zoom:100,px:0,py:0,flip:false};cur().els.push(e);S.sel=e.id;selChange();refresh()}
 /* ---------- free crop ---------- */
@@ -247,7 +279,7 @@ $('#ez').onclick=async()=>{if(!window.JSZip)return toast('JSZip gagal dimuat. Pe
 /* ---------- init ---------- */
 let loaded=false;try{const p=JSON.parse(localStorage.getItem('stackroom2'));if(p&&Array.isArray(p.slides)&&p.slides.length&&p.slides.every(s=>Array.isArray(s.els))){S={...S,...p};S.active=Math.min(S.active,S.slides.length-1);S.sel=null;loaded=true}}catch(e){}
 if(!loaded)S.slides=[mkSlide('g1')];
-$('#nm').value=S.name;ratioUI();full();buildTpl();if(!loaded)fit();
+$('#nm').value=S.name;ratioUI();full();buildTpl();snapUI();if(!loaded)fit();
 addEventListener('resize',()=>{});
 Promise.all(['700 40px "Playfair Display"','400 40px "Instrument Serif"','600 40px Inter','500 40px Inter','700 40px "Plus Jakarta Sans"'].map(f=>document.fonts.load(f))).then(drawAll).catch(()=>{});
 </script>
